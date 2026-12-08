@@ -92,6 +92,7 @@ class Worker:
     # ------------------------------------------------------------------ tickers
     async def tickers(self) -> None:
         hl_ctx = None
+        failures: list[str] = []
         for inst in self.instruments:
             for venue, c in self.conn.items():
                 sym = inst.symbol(venue)
@@ -109,6 +110,7 @@ class Worker:
                         t = await c.ticker(sym)
                 except Exception as e:
                     log.warning("ticker %s %s: %s", venue, sym, e)
+                    failures.append(f"{venue}/{sym}: {e}")
                     await self.cache.set_json(k_ticker(inst.key, venue) + ":error", {"error": str(e), "ts": int(time.time() * 1000)}, ttl=600)
                     continue
                 d = t.dict() | {"instrument": inst.key, "venue_kind": "dex" if venue == "hyperliquid" else "cex", "basis_pct": basis(t.mark, t.index)}
@@ -116,6 +118,8 @@ class Worker:
                 if venue == self.s.primary_venue:
                     self._track_price(inst.key, t.last)
                     await self.cache.publish(CH_LIVE, {"type": "ticker", "instrument": inst.key, "last": t.last, "mark": t.mark, "ts": t.ts})
+        if failures:  # surfaced in the app's data-source status
+            raise RuntimeError(f"{len(failures)} ticker(s) failed: " + " | ".join(failures[:3]))
 
     # ------------------------------------------------------------------ order book
     async def orderbooks(self) -> None:
@@ -210,11 +214,15 @@ class Worker:
         return c
 
     async def analysis(self) -> None:
+        failures: list[str] = []
         for inst in self.instruments:
             try:
                 await self._analyze(inst)
-            except Exception:
+            except Exception as e:
                 log.exception("analysis %s failed", inst.key)
+                failures.append(f"{inst.key}: {e}")
+        if failures:
+            raise RuntimeError(f"{len(failures)} analysis failure(s): " + " | ".join(failures[:3]))
 
     async def _analyze(self, inst: Instrument) -> None:
         candles = {}
@@ -349,6 +357,8 @@ class Worker:
                  "reliability": n.reliability, "published_at": n.published_at.replace(tzinfo=n.published_at.tzinfo or timezone.utc)}
                 for n in recent
             ]
+        if errors and len(errors) == len(self.s.news_feeds):
+            raise RuntimeError("all news feeds failed: " + " | ".join(errors[:2]))
 
     async def _news_reactions(self, db) -> None:
         """Observed price change of the concerned asset 15m / 1h / 4h after publication (primary venue 5m candles)."""
@@ -402,6 +412,9 @@ class Worker:
                 await db.commit()
         data["watched_wallets_configured"] = len(wallets)
         await self.cache.set_json("onchain:solana", data, ttl=3600)
+        errs = [data[k] for k in ("tvl_error", "dex_error") if k in data]
+        if errs:
+            raise RuntimeError("DefiLlama: " + " | ".join(errs))
 
     # ------------------------------------------------------------------ run
     async def run(self) -> None:

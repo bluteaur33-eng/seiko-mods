@@ -1,0 +1,7 @@
+# Local development override: API reachable on your LAN for Expo Go / dev builds, no Caddy.
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build api worker postgres redis
+services:
+  api:
+    environment:
+      ENV: development
+    ports: ["0.0.0.0:8000:8000"]

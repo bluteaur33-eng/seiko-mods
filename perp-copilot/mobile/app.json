@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "Perp Copilot",
+    "slug": "perp-copilot",
+    "scheme": "perpcopilot",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#07090D",
+    "splash": { "image": "./assets/splash-icon.png", "resizeMode": "contain", "backgroundColor": "#07090D" },
+    "ios": {
+      "bundleIdentifier": "com.private.perpcopilot",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Déverrouiller Perp Copilot avec Face ID.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.private.perpcopilot",
+      "adaptiveIcon": { "foregroundImage": "./assets/android-icon-foreground.png", "backgroundColor": "#07090D" },
+      "permissions": ["USE_BIOMETRIC", "USE_FINGERPRINT", "POST_NOTIFICATIONS"],
+      "allowBackup": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      ["expo-local-authentication", { "faceIDPermission": "Déverrouiller Perp Copilot avec Face ID." }],
+      ["expo-notifications", { "color": "#3B82F6" }]
+    ],
+    "experiments": { "typedRoutes": false },
+    "extra": {
+      "apiUrl": "",
+      "eas": { "projectId": "" }
+    }
+  }
+}
