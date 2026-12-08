@@ -1,0 +1,16 @@
+fastapi==0.165.2
+uvicorn[standard]==0.54.0
+sqlalchemy[asyncio]==2.1.10
+asyncpg>=0.30
+aiosqlite>=0.20
+redis>=5.2
+httpx>=0.28
+websockets>=14
+pydantic>=2.10
+pydantic-settings>=2.7
+pyjwt>=2.10
+argon2-cffi>=23.1
+pyotp>=2.9
+numpy>=2.1
+feedparser>=6.0
+sentry-sdk>=2.19

@@ -1,0 +1,19 @@
+# Automatic HTTPS (Let's Encrypt). Only /api, /ws and /healthz are proxied; nothing else is served.
+{$DOMAIN} {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	@app path /api/* /ws/* /healthz
+	handle @app {
+		reverse_proxy api:8000
+	}
+	handle {
+		respond 404
+	}
+	log {
+		output stdout
+		format json
+	}
+}
